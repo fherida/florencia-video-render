@@ -1,0 +1,31 @@
+name: Render 1 menit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-1-menit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: Render video 1 menit 1080x1920
+        run: |
+          mkdir -p out
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          ffmpeg -y -f lavfi -i color=c=0x4169E1:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='RENDER GITHUB 1 MENIT':fontsize=64:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part0.mp4
+          ffmpeg -y -f lavfi -i color=c=0x8A2BE2:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='DETIK 10':fontsize=84:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part1.mp4
+          ffmpeg -y -f lavfi -i color=c=0xFF8C00:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='DETIK 20':fontsize=84:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part2.mp4
+          ffmpeg -y -f lavfi -i color=c=0x228B22:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='DETIK 30':fontsize=84:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part3.mp4
+          ffmpeg -y -f lavfi -i color=c=0xDC143C:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='DETIK 40':fontsize=84:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part4.mp4
+          ffmpeg -y -f lavfi -i color=c=0x00BFFF:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=$FONT:text='DETIK 50 - SELESAI':fontsize=64:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -af "volume=0.15" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/part5.mp4
+          printf "file 'part0.mp4'\nfile 'part1.mp4'\nfile 'part2.mp4'\nfile 'part3.mp4'\nfile 'part4.mp4'\nfile 'part5.mp4'\n" > out/list.txt
+          (cd out && ffmpeg -y -f concat -safe 0 -i list.txt -c copy render-1-menit.mp4)
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 out/render-1-menit.mp4
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-1-menit
+          path: out/render-1-menit.mp4
+          retention-days: 3
