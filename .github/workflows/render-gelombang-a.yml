@@ -21,7 +21,16 @@ jobs:
       - name: Render ${{ matrix.slug }}
         run: |
           cd gelombang-a-psikologi
+          echo "--- build.py ---"
+          cat build.py
           python3 build.py ${{ matrix.slug }}
+          echo "--- files after build ---"
+          find . -type f | sort
+          OUT=$(find . -type f -name '*.mp4' -printf '%T@ %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+          echo "MP4_OUTPUT=$OUT"
+          test -n "$OUT"
+          mkdir -p ${{ matrix.slug }}
+          if [ "$OUT" != "${{ matrix.slug }}/video.mp4" ]; then cp "$OUT" ${{ matrix.slug }}/video.mp4; fi
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ${{ matrix.slug }}/video.mp4
       - name: Upload hasil
         uses: actions/upload-artifact@v4
