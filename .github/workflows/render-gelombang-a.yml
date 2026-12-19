@@ -1,0 +1,31 @@
+name: Render gelombang A psikologi
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [01-hypervigilance, 02-emotional-suppression, 03-tekanan-deadline, 04-humor-coping, 05-emotional-withdrawal, 06-rejection-sensitivity, 07-decision-fatigue]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan alat
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip fonts-dejavu-core
+          pip install -q pillow
+          unzip -o gelombang-a-psikologi.zip
+      - name: Render ${{ matrix.slug }}
+        run: |
+          cd gelombang-a-psikologi
+          python3 render_one.py ${{ matrix.slug }}
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ${{ matrix.slug }}/video.mp4
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: gelombang-a-${{ matrix.slug }}
+          path: gelombang-a-psikologi/${{ matrix.slug }}/video.mp4
+          retention-days: 7
