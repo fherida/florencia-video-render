@@ -1,0 +1,23 @@
+name: Uji render video
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: Render video uji 10 detik 1080x1920
+        run: |
+          mkdir -p out
+          ffmpeg -y -f lavfi -i color=c=0x87CEEB:s=1080x1920:r=30:d=10 -f lavfi -i sine=frequency=440:d=10 -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='RENDER GITHUB BERHASIL':fontsize=72:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest out/uji-render.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 out/uji-render.mp4
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: uji-render
+          path: out/uji-render.mp4
+          retention-days: 3
