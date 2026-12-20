@@ -1,0 +1,43 @@
+name: Render stok terjadwal 24/7
+on:
+  schedule:
+    - cron: "0 18 * * *"
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      paket:
+        description: "Nama ZIP paket gelombang di root repo"
+        required: true
+        default: "gelombang-a-psikologi.zip"
+permissions:
+  contents: read
+concurrency:
+  group: render-stok
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [01-hypervigilance, 02-emotional-suppression, 03-tekanan-deadline, 04-humor-coping, 05-emotional-withdrawal, 06-rejection-sensitivity, 07-decision-fatigue]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan alat dan paket
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip fonts-dejavu-core
+          pip install -q pillow
+          unzip -o "${{ inputs.paket || 'gelombang-a-psikologi.zip' }}"
+      - name: Render ${{ matrix.slug }}
+        run: |
+          cd gelombang-a-psikologi
+          python3 build.py ${{ matrix.slug }}
+          cp ${{ matrix.slug }}/${{ matrix.slug }}.mp4 ${{ matrix.slug }}/video.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ${{ matrix.slug }}/video.mp4
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: stok-${{ matrix.slug }}
+          path: gelombang-a-psikologi/${{ matrix.slug }}/video.mp4
+          retention-days: 7
