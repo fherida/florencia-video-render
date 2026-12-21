@@ -1,43 +1,107 @@
 name: Render stok terjadwal 24/7
 on:
   schedule:
-    - cron: "0 18 * * *"
-    - cron: "0 6 * * *"
+    - cron: "0 18 * * *" # 01.00 WIB
+    - cron: "0 6 * * *" # 13.00 WIB
   workflow_dispatch:
     inputs:
-      paket:
-        description: "Nama ZIP paket gelombang di root repo"
-        required: true
-        default: "gelombang-a-psikologi.zip"
+      gelombang:
+        description: "ID gelombang di stok/antrean-render.json yang statusnya siap (kosong = gelombang siap pertama)"
+        required: false
+        default: ""
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: render-stok
   cancel-in-progress: false
 jobs:
+  pilih:
+    runs-on: ubuntu-latest
+    outputs:
+      ada: ${{ steps.pilih.outputs.ada }}
+      gelombang: ${{ steps.pilih.outputs.gelombang }}
+      paket: ${{ steps.pilih.outputs.paket }}
+      folder: ${{ steps.pilih.outputs.folder }}
+      slugs: ${{ steps.pilih.outputs.slugs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pilih
+        env:
+          MINTA: ${{ inputs.gelombang }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          data = json.load(open("stok/antrean-render.json"))
+          minta = os.environ.get("MINTA", "").strip()
+          calon = [g for g in data["gelombang"] if g.get("status") == "siap" and (not minta or g["id"] == minta)]
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          if not calon:
+              print("Tidak ada gelombang berstatus siap; tidak ada yang dirender ulang.")
+              out.write("ada=false\n")
+              sys.exit(0)
+          g = calon[0]
+          for kunci in ("paket", "folder", "slugs"):
+              if not g.get(kunci):
+                  sys.exit(f"Gelombang {g['id']} status siap tetapi {kunci} kosong")
+          if not os.path.exists(g["paket"]):
+              sys.exit(f"Paket {g['paket']} belum ada di root repo")
+          out.write("ada=true\n")
+          out.write(f"gelombang={g['id']}\n")
+          out.write(f"paket={g['paket']}\n")
+          out.write(f"folder={g['folder']}\n")
+          out.write("slugs=" + json.dumps(g["slugs"]) + "\n")
+          print("Merender gelombang", g["id"], g["slugs"])
+          PY
   render:
+    needs: pilih
+    if: needs.pilih.outputs.ada == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        slug: [01-hypervigilance, 02-emotional-suppression, 03-tekanan-deadline, 04-humor-coping, 05-emotional-withdrawal, 06-rejection-sensitivity, 07-decision-fatigue]
+        slug: ${{ fromJSON(needs.pilih.outputs.slugs) }}
     steps:
       - uses: actions/checkout@v4
       - name: Siapkan alat dan paket
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip fonts-dejavu-core
           pip install -q pillow
-          unzip -o "${{ inputs.paket || 'gelombang-a-psikologi.zip' }}"
+          unzip -o "${{ needs.pilih.outputs.paket }}"
       - name: Render ${{ matrix.slug }}
         run: |
-          cd gelombang-a-psikologi
-          python3 build.py ${{ matrix.slug }}
-          cp ${{ matrix.slug }}/${{ matrix.slug }}.mp4 ${{ matrix.slug }}/video.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ${{ matrix.slug }}/video.mp4
+          cd "${{ needs.pilih.outputs.folder }}"
+          python3 build.py "${{ matrix.slug }}"
+          cp "${{ matrix.slug }}/${{ matrix.slug }}.mp4" "${{ matrix.slug }}/video.mp4"
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 "${{ matrix.slug }}/video.mp4"
       - name: Upload hasil
         uses: actions/upload-artifact@v4
         with:
           name: stok-${{ matrix.slug }}
-          path: gelombang-a-psikologi/${{ matrix.slug }}/video.mp4
+          path: ${{ needs.pilih.outputs.folder }}/${{ matrix.slug }}/video.mp4
           retention-days: 7
+  tandai-selesai:
+    needs: [pilih, render]
+    if: needs.pilih.outputs.ada == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tandai gelombang selesai agar tidak dirender ulang
+        env:
+          GELOMBANG: ${{ needs.pilih.outputs.gelombang }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = "stok/antrean-render.json"
+          data = json.load(open(path))
+          for g in data["gelombang"]:
+              if g["id"] == os.environ["GELOMBANG"]:
+                  g["status"] = "selesai"
+                  g["bukti"] = "run " + os.environ["GITHUB_RUN_ID"]
+          json.dump(data, open(path, "w"), ensure_ascii=False, indent=2)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stok/antrean-render.json
+          git commit -m "Tandai gelombang ${{ needs.pilih.outputs.gelombang }} selesai render"
+          git push
