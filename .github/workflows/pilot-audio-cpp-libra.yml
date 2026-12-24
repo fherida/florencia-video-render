@@ -1,5 +1,5 @@
 name: pilot-audio-cpp-libra
-on: { workflow_dispatch: {} }
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/pilot-audio-cpp-libra.yml'] } }
 jobs:
   pilot:
     runs-on: ubuntu-latest
