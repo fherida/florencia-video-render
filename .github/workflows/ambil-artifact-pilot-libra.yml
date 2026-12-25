@@ -1,0 +1,28 @@
+name: ambil-artifact-pilot-libra
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/ambil-artifact-pilot-libra.yml"]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  ambil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh artifact pilot-libra-id dan commit wav sementara
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh api repos/fherida/florencia-video-render/actions/artifacts/17774095782/zip > /tmp/pilot.zip
+          ls -l /tmp/pilot.zip
+          mkdir -p tmp-pilot
+          unzip -o /tmp/pilot.zip -d tmp-pilot
+          ls -lR tmp-pilot
+          git config user.name "muse-sosmed-2"
+          git config user.email "heridaflorencia@gmail.com"
+          git add tmp-pilot
+          git commit -m "tmp: ambil artifact pilot-libra-id untuk disimpan lokal"
+          git push
