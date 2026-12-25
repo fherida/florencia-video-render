@@ -7,22 +7,18 @@ permissions:
   contents: write
   actions: write
 jobs:
-  ambil:
+  hapus:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unduh artifact pilot-libra-id dan commit wav sementara
+      - name: Hapus artifact pilot-libra-id dan bersihkan file sementara
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh api repos/fherida/florencia-video-render/actions/artifacts/17774095782/zip > /tmp/pilot.zip
-          ls -l /tmp/pilot.zip
-          mkdir -p tmp-pilot
-          unzip -o /tmp/pilot.zip -d tmp-pilot
-          ls -lR tmp-pilot
+          gh api -X DELETE repos/fherida/florencia-video-render/actions/artifacts/17774095782 -i | head -5
           git config user.name "muse-sosmed-2"
           git config user.email "heridaflorencia@gmail.com"
-          git add tmp-pilot
-          git commit -m "tmp: ambil artifact pilot-libra-id untuk disimpan lokal"
+          git rm -r tmp-pilot .github/workflows/ambil-artifact-pilot-libra.yml
+          git commit -m "bersihkan tmp pilot-libra dan workflow sekali jalan sesudah artifact dihapus"
           git push
