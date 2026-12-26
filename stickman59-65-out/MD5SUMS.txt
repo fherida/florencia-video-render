@@ -1,0 +1,7 @@
+e102ac9b39d2556d61747c74d3e00e4b  out/stickman-59-uang-transport-draf-qc.mp4
+cddb7050494bae94eeb8070c998605db  out/stickman-60-lembur-terima-kasih-draf-qc.mp4
+9d34a21a66435aab177a9f8d9393e6dd  out/stickman-61-bonus-presentasi-draf-qc.mp4
+db5b57c0ac791cbdec16ac67a8500dbf  out/stickman-62-gaji-potongan-draf-qc.mp4
+c73ace239f2765ceed21efffbeb2748b  out/stickman-63-pinjaman-kantor-draf-qc.mp4
+6a4650ad9ea53c5739436e74f073e3ca  out/stickman-64-uang-makan-dekorasi-draf-qc.mp4
+37b3ef425c07bd372320fc7972f2493d  out/stickman-65-thr-cicilan-draf-qc.mp4
