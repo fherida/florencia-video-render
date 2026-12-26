@@ -1,0 +1,40 @@
+name: render-stickman59-65
+on:
+  push:
+    paths: ["stickman59-65/**", ".github/workflows/render-stickman59-65.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q pillow
+      - name: Render 59-65
+        run: python3 stickman59-65/render.py out
+      - name: Verify
+        run: |
+          ls -l out
+          test "$(ls out/*.mp4 | wc -l)" = "7"
+          for f in out/*.mp4; do ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"; done
+          md5sum out/*.mp4 | tee out/MD5SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stickman59-65-draf-qc
+          path: out/
+      - name: Publish outputs branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan outputs-stickman59-65
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p stickman59-65-out
+          cp out/* stickman59-65-out/
+          git add stickman59-65-out
+          git commit -m "stickman 59-65 DRAF-QC render ${{ github.run_id }}"
+          git push -f origin outputs-stickman59-65
